@@ -1,0 +1,40 @@
+{
+  "name": "ai-study-optimizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI STUDY OPTIMIZER — Study smarter. Plan better. Achieve more.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env dist/server.mjs",
+    "dev": "node scripts/dev.mjs",
+    "typecheck:server": "tsc -p tsconfig.server.json",
+    "test": "node --disable-warning=ExperimentalWarning tests/api.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs"
+  },
+  "dependencies": {
+    "dompurify": "3.4.14",
+    "highlight.js": "11.12.0",
+    "jszip": "3.10.1",
+    "katex": "0.16.47",
+    "marked": "18.0.10",
+    "pdfjs-dist": "6.2.108",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "5.7.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "0.28.2",
+    "pdf-lib": "1.17.1",
+    "tsx": "4.23.12",
+    "typescript": "6.0.3"
+  }
+}
