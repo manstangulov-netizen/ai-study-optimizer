@@ -5,7 +5,8 @@ import { getUser } from './auth.ts';
 import { activitiesOn, availabilityFromUser, freeIntervals } from './availability.ts';
 import { scoreTask } from './priorities.ts';
 import { findOverlap, generatePlan } from './planner.ts';
-import { DIFFICULTIES, PRIORITIES, SUBJECTS, TASK_TYPES, addDays, dayOfWeek, diffDays, nowLocal, toMin } from './util.ts';
+import { DIFFICULTIES, PRIORITIES, SUBJECTS, SUBJECT_NAMES, TASK_TYPES, addDays, dayOfWeek, diffDays, nowLocal, toMin } from './util.ts';
+import { AiError, aiConfig, streamChat } from './ai.ts';
 
 const dateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/, 'DEADLINE_INVALID')
   .refine((s) => !Number.isNaN(Date.parse(s + ':00Z')), 'DEADLINE_INVALID');
@@ -48,7 +49,11 @@ export function registerRoutes(r: Router) {
   // ---------------- Tasks ----------------
   r.get('/api/tasks', (ctx) => {
     const rows = db.prepare('SELECT * FROM tasks WHERE user_id = ? ORDER BY completed, deadline').all(ctx.userId!);
-    return { tasks: rows.map(taskOut) };
+    const counts = new Map<number, { total: number; done: number }>();
+    for (const c of db.prepare('SELECT task_id, COUNT(*) AS total, SUM(done) AS done FROM task_steps WHERE user_id = ? GROUP BY task_id').all(ctx.userId!) as any[]) {
+      counts.set(c.task_id, { total: c.total, done: c.done || 0 });
+    }
+    return { tasks: rows.map((t: any) => ({ ...taskOut(t), steps: counts.get(t.id) || null })) };
   });
 
   r.post('/api/tasks', (ctx) => {
@@ -179,6 +184,69 @@ export function registerRoutes(r: Router) {
   });
 
   // ---------------- Dashboard & analytics ----------------
+  // ---------------- Task steps (checklist) ----------------
+  const stepText = z.string().trim().min(1, 'STEP_REQUIRED').max(200, 'STEP_TOO_LONG');
+  const stepsOf = (taskId: number) => (db.prepare('SELECT * FROM task_steps WHERE task_id = ? ORDER BY position, id').all(taskId) as any[])
+    .map((s) => ({ id: s.id, text: s.text, done: !!s.done }));
+  const ownStep = (userId: number, id: string) => {
+    const s = db.prepare('SELECT * FROM task_steps WHERE id = ? AND user_id = ?').get(Number(id), userId);
+    if (!s) throw new HttpError(404, 'NOT_FOUND');
+    return s as any;
+  };
+
+  r.get('/api/tasks/:id/steps', (ctx) => ({ steps: stepsOf(ownTask(ctx.userId!, ctx.params.id).id) }));
+
+  r.post('/api/tasks/:id/steps', (ctx) => {
+    const t = ownTask(ctx.userId!, ctx.params.id);
+    const b = validate(z.object({ text: stepText }), ctx.body);
+    const n = (db.prepare('SELECT COUNT(*) AS n, MAX(position) AS p FROM task_steps WHERE task_id = ?').get(t.id) as any);
+    if (n.n >= 20) throw new HttpError(400, 'STEPS_LIMIT');
+    db.prepare('INSERT INTO task_steps (task_id, user_id, text, position) VALUES (?, ?, ?, ?)').run(t.id, ctx.userId!, b.text, (n.p ?? -1) + 1);
+    return { steps: stepsOf(t.id) };
+  });
+
+  r.patch('/api/steps/:id', (ctx) => {
+    const s = ownStep(ctx.userId!, ctx.params.id);
+    const b = validate(z.object({ text: stepText.optional(), done: z.boolean().optional() }), ctx.body);
+    db.prepare('UPDATE task_steps SET text = ?, done = ? WHERE id = ?').run(b.text ?? s.text, b.done === undefined ? s.done : b.done ? 1 : 0, s.id);
+    return { steps: stepsOf(s.task_id) };
+  });
+
+  r.delete('/api/steps/:id', (ctx) => {
+    const s = ownStep(ctx.userId!, ctx.params.id);
+    db.prepare('DELETE FROM task_steps WHERE id = ?').run(s.id);
+    return { steps: stepsOf(s.task_id) };
+  });
+
+  r.post('/api/tasks/:id/steps/generate', async (ctx) => {
+    const t = ownTask(ctx.userId!, ctx.params.id);
+    const u = getUser(ctx.userId!);
+    const lines = await generateSteps(t, u.language === 'en' ? 'en' : 'ru');
+    tx(() => {
+      db.prepare('DELETE FROM task_steps WHERE task_id = ?').run(t.id);
+      const ins = db.prepare('INSERT INTO task_steps (task_id, user_id, text, position) VALUES (?, ?, ?, ?)');
+      lines.forEach((text, i) => ins.run(t.id, ctx.userId!, text, i));
+    });
+    return { steps: stepsOf(t.id) };
+  });
+
+  // ---------------- Focus sessions ----------------
+  r.get('/api/focus', (ctx) => focusStats(ctx.userId!));
+
+  r.post('/api/focus', (ctx) => {
+    const b = validate(z.object({
+      taskId: z.coerce.number().int().positive().nullable().optional(),
+      minutes: z.coerce.number().int('DURATION_INVALID').min(1, 'DURATION_MIN').max(240, 'DURATION_MAX'),
+    }), ctx.body);
+    const u = getUser(ctx.userId!);
+    const now = nowLocal(u.timezone);
+    let task: any = null;
+    if (b.taskId) task = ownTask(ctx.userId!, String(b.taskId));
+    db.prepare('INSERT INTO focus_sessions (user_id, task_id, subject, title, minutes, date, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(ctx.userId!, task?.id ?? null, task?.subject ?? null, task?.title ?? null, b.minutes, now.slice(0, 10), now);
+    return focusStats(ctx.userId!);
+  });
+
   r.get('/api/dashboard', (ctx) => dashboard(ctx.userId!));
 
   // ---------------- Demo data ----------------
@@ -206,6 +274,66 @@ function planOutdated(u: any): boolean {
   if (!u.plan_generated_at) return false;
   const row = db.prepare('SELECT MAX(updated_at) AS m FROM tasks WHERE user_id = ?').get(u.id) as any;
   return !!row?.m && row.m > u.plan_generated_at;
+}
+
+/** Asks the AI for a short ordered checklist and parses it into plain lines. */
+export function parseSteps(text: string): string[] {
+  return text.split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^(\d+[.)]|[-*•])\s+/.test(l))
+    .map((l) => l.replace(/^(\d+[.)]|[-*•])\s+/, '').replace(/\*\*|__|`/g, '').trim())
+    .filter((l) => l.length >= 2)
+    .map((l) => l.slice(0, 200))
+    .slice(0, 8);
+}
+
+async function generateSteps(t: any, lang: 'ru' | 'en'): Promise<string[]> {
+  if (!aiConfig().configured) throw new HttpError(503, 'AI_NOT_CONFIGURED');
+  const subject = SUBJECT_NAMES[t.subject]?.[lang] ?? t.subject;
+  const system = lang === 'ru'
+    ? 'Ты помогаешь школьнику спланировать задание. Разбей его на 3–6 конкретных шагов по порядку. Каждый шаг — одно короткое действие (до 12 слов), начинается с глагола. Ответь ТОЛЬКО нумерованным списком шагов, по одному на строке, без вступления и пояснений. Пиши по-русски.'
+    : 'You help a school student plan an assignment. Break it into 3-6 concrete steps in order. Each step is one short action (up to 12 words) starting with a verb. Reply ONLY with a numbered list of steps, one per line, no intro or explanations. Write in English.';
+  const prompt = [
+    `${lang === 'ru' ? 'Задание' : 'Task'}: ${t.title}`,
+    `${lang === 'ru' ? 'Предмет' : 'Subject'}: ${subject}`,
+    `${lang === 'ru' ? 'Тип' : 'Type'}: ${t.task_type}`,
+    `${lang === 'ru' ? 'Время на всё' : 'Total time'}: ${t.duration_minutes} min`,
+    t.description ? `${lang === 'ru' ? 'Описание' : 'Description'}: ${t.description.slice(0, 1500)}` : '',
+  ].filter(Boolean).join('\n');
+  let text = '';
+  try {
+    text = await streamChat(system, [{ role: 'user', parts: [{ type: 'text', text: prompt }] }], () => {}, AbortSignal.timeout(90_000));
+  } catch (e) {
+    if (e instanceof AiError) throw new HttpError(e.status === 429 ? 429 : e.status === 503 ? 503 : 502, e.code);
+    throw new HttpError(502, 'AI_PROVIDER_ERROR');
+  }
+  const steps = parseSteps(text);
+  if (steps.length < 2) throw new HttpError(502, 'AI_EMPTY_RESPONSE');
+  return steps;
+}
+
+function focusStats(userId: number) {
+  const u = getUser(userId);
+  const today = nowLocal(u.timezone).slice(0, 10);
+  const from = addDays(today, -59);
+  const rows = db.prepare('SELECT * FROM focus_sessions WHERE user_id = ? AND date >= ? ORDER BY ended_at DESC, id DESC').all(userId, from) as any[];
+  const byDay = new Map<string, number>();
+  for (const r of rows) byDay.set(r.date, (byDay.get(r.date) || 0) + r.minutes);
+  const week = [];
+  for (let i = 6; i >= 0; i--) { const d = addDays(today, -i); week.push({ date: d, minutes: byDay.get(d) || 0 }); }
+  // streak: consecutive days with focus, counting from today (or from yesterday if nothing yet today)
+  let streak = 0;
+  let d = byDay.has(today) ? today : addDays(today, -1);
+  while (byDay.has(d)) { streak++; d = addDays(d, -1); }
+  const todayRows = rows.filter((r) => r.date === today);
+  return {
+    todayMinutes: todayRows.reduce((a, r) => a + r.minutes, 0),
+    todaySessions: todayRows.length,
+    weekMinutes: week.reduce((a, w) => a + w.minutes, 0),
+    streak,
+    week,
+    recent: rows.slice(0, 8).map((r) => ({ id: r.id, taskId: r.task_id, subject: r.subject, title: r.title, minutes: r.minutes, endedAt: r.ended_at })),
+  };
 }
 
 function dashboard(userId: number) {

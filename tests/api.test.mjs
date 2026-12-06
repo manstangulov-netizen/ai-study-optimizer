@@ -426,6 +426,64 @@ await test('delete account removes all user data', async () => {
   assert.equal((await c.get('/api/tasks')).status, 401);
   assert.equal((await client().post('/api/auth/login', { email: 'gone@test.kz', password: 'study2026' })).status, 401);
 });
+await test('task steps: add, toggle, edit, delete, counts on task list, isolation; AI needs a key', async () => {
+  const tk = (await a.post('/api/tasks', { ...task, title: 'Проект по истории', taskType: 'project' })).body.task;
+  let r = await a.post(`/api/tasks/${tk.id}/steps`, { text: 'Найти источники' });
+  assert.equal(r.status, 200, r.raw);
+  r = await a.post(`/api/tasks/${tk.id}/steps`, { text: 'Сделать слайды' });
+  assert.deepEqual(r.body.steps.map((s) => s.text), ['Найти источники', 'Сделать слайды']);
+  assert.equal((await a.post(`/api/tasks/${tk.id}/steps`, { text: '   ' })).status, 400);
+  const first = r.body.steps[0];
+  r = await a.patch(`/api/steps/${first.id}`, { done: true });
+  assert.equal(r.body.steps[0].done, true);
+  r = await a.patch(`/api/steps/${first.id}`, { text: 'Найти 3 источника' });
+  assert.equal(r.body.steps[0].text, 'Найти 3 источника');
+  assert.equal(r.body.steps[0].done, true);
+  const listed = (await a.get('/api/tasks')).body.tasks.find((x) => x.id === tk.id);
+  assert.deepEqual(listed.steps, { total: 2, done: 1 });
+  // another user cannot touch them
+  assert.equal((await b.get(`/api/tasks/${tk.id}/steps`)).status, 404);
+  assert.equal((await b.patch(`/api/steps/${first.id}`, { done: false })).status, 404);
+  assert.equal((await b.del(`/api/steps/${first.id}`)).status, 404);
+  r = await a.del(`/api/steps/${first.id}`);
+  assert.equal(r.body.steps.length, 1);
+  // without an AI key generation is a clear error
+  r = await a.post(`/api/tasks/${tk.id}/steps/generate`);
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, 'AI_NOT_CONFIGURED');
+  // deleting the task removes its steps
+  await a.del(`/api/tasks/${tk.id}`);
+  assert.equal((await a.get(`/api/tasks/${tk.id}/steps`)).status, 404);
+});
+
+await test('focus sessions: log, stats, streak, validation and isolation', async () => {
+  const f = client();
+  await f.post('/api/auth/register', { name: 'Фокус', email: 'focus@test.kz', password: 'focus2026', grade: 9 });
+  const empty = (await f.get('/api/focus')).body;
+  assert.equal(empty.todayMinutes, 0);
+  assert.equal(empty.streak, 0);
+  assert.equal(empty.week.length, 7);
+  const tk = (await f.post('/api/tasks', task)).body.task;
+  let r = await f.post('/api/focus', { taskId: tk.id, minutes: 25 });
+  assert.equal(r.status, 200, r.raw);
+  r = await f.post('/api/focus', { minutes: 15 });
+  assert.equal(r.body.todayMinutes, 40);
+  assert.equal(r.body.todaySessions, 2);
+  assert.equal(r.body.streak, 1);
+  assert.equal(r.body.week.at(-1).minutes, 40);
+  assert.equal(r.body.recent[1].title, task.title);
+  assert.equal(r.body.recent[1].subject, 'algebra');
+  assert.equal((await f.post('/api/focus', { minutes: 0 })).status, 400);
+  assert.equal((await f.post('/api/focus', { minutes: 500 })).status, 400);
+  // someone else's task is not reachable
+  const other = (await b.post('/api/tasks', task)).body.task;
+  assert.equal((await f.post('/api/focus', { taskId: other.id, minutes: 10 })).status, 404);
+  assert.equal((await b.get('/api/focus')).body.todayMinutes, 0);
+  // deleting the task keeps the logged minutes
+  await f.del(`/api/tasks/${tk.id}`);
+  assert.equal((await f.get('/api/focus')).body.todayMinutes, 40);
+});
+
 srv.p.kill();
 await new Promise((r) => setTimeout(r, 300));
 
@@ -438,6 +496,15 @@ await c.post('/api/auth/login', { email: 'aigerim@test.kz', password: 'study2026
 function parseSse(raw) {
   return raw.split('\n\n').filter(Boolean).map((chunk) => ({ event: /event: (\w+)/.exec(chunk)?.[1], data: JSON.parse(/data: (.*)/.exec(chunk)?.[1] || 'null') }));
 }
+
+await test('AI splits a task into steps and replaces the old checklist', async () => {
+  const tk = (await c.post('/api/tasks', { ...task, title: 'Проект по истории', taskType: 'project' })).body.task;
+  await c.post(`/api/tasks/${tk.id}/steps`, { text: 'старый шаг' });
+  const r = await c.post(`/api/tasks/${tk.id}/steps/generate`);
+  assert.equal(r.status, 200, r.raw);
+  assert.deepEqual(r.body.steps.map((s) => s.text), ['Найти три источника по теме', 'Составить план проекта', 'Написать текст', 'Сделать слайды']);
+  assert.ok(r.body.steps.every((s) => !s.done));
+});
 
 await test('chat streams deltas, saves both messages and auto-titles the conversation', async () => {
   assert.equal((await c.get('/api/ai/status')).body.configured, true);

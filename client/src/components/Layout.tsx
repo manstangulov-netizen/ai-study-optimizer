@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  LuBell, LuCalendarClock, LuLayoutDashboard, LuListTodo, LuLogOut, LuMoon, LuSettings, LuSparkles, LuSun, LuTarget, LuCircleAlert, LuClock, LuRefreshCw,
+  LuBell, LuCalendarClock, LuLayoutDashboard, LuListTodo, LuLogOut, LuMoon, LuSettings, LuSparkles, LuSun, LuTarget, LuCircleAlert, LuClock, LuRefreshCw, LuTimer,
 } from 'react-icons/lu';
 import { useI18n, type Lang } from '../i18n';
 import { Link, applyTheme, useAuth, useRouter } from '../lib/app';
-import { api, useQuery } from '../lib/api';
+import { api, invalidate, useQuery } from '../lib/api';
+import { beep, claimPeriod, fmtClock, focusStore, notify, useFocus } from '../lib/focus';
 import { fmtDeadline, fmtLongToday, greetingKey } from '../lib/format';
 import type { User } from '../lib/types';
-import { cx, IconButton, Segmented } from './ui';
+import { cx, IconButton, Segmented, errorText, useUi } from './ui';
 
 export const NAV = [
   { to: '/', key: 'dashboard', icon: LuLayoutDashboard },
@@ -15,6 +16,7 @@ export const NAV = [
   { to: '/planner', key: 'planner', icon: LuCalendarClock },
   { to: '/priorities', key: 'priorities', icon: LuTarget },
   { to: '/assistant', key: 'assistant', icon: LuSparkles },
+  { to: '/focus', key: 'focus', icon: LuTimer },
   { to: '/settings', key: 'settings', icon: LuSettings },
 ] as const;
 
@@ -135,6 +137,61 @@ function UserMenu() {
   );
 }
 
+/** Runs the Pomodoro timer on every page: logs finished focus periods, starts the break, updates the tab title. */
+function FocusEngine() {
+  const { t } = useI18n();
+  const { toast } = useUi();
+  const st = useFocus();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (st.endsAt === null) return;
+    const id = setInterval(async () => {
+      tick((n) => n + 1);
+      const cur = focusStore.get();
+      if (cur.endsAt === null || Date.now() < cur.endsAt) return;
+      if (cur.mode === 'work') {
+        const { periodId, taskId, workMin } = cur;
+        focusStore.switchTo('break');
+        focusStore.start();
+        beep();
+        notify(t('focus.doneTitle'), t('focus.doneBody', { min: workMin }));
+        if (!claimPeriod(periodId)) return;
+        try {
+          await api('/api/focus', { method: 'POST', body: { taskId, minutes: workMin } }).catch((e) => {
+            if (taskId && e?.status === 404) return api('/api/focus', { method: 'POST', body: { taskId: null, minutes: workMin } });
+            throw e;
+          });
+          invalidate('focus');
+          toast(t('focus.saved', { min: workMin }));
+        } catch (e) { toast(errorText(e, t), 'error'); }
+      } else {
+        focusStore.switchTo('work');
+        beep();
+        notify(t('focus.breakOverTitle'), t('focus.breakOverBody'));
+        toast(t('focus.breakOverTitle'), 'info');
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [st.endsAt, t, toast]);
+  useEffect(() => {
+    const base = 'AI STUDY OPTIMIZER';
+    document.title = st.endsAt !== null ? `${fmtClock(focusStore.remaining())} · ${t(st.mode === 'work' ? 'focus.work' : 'focus.break')}` : base;
+  });
+  return null;
+}
+
+function FocusPill() {
+  const { t } = useI18n();
+  const { path } = useRouter();
+  const st = useFocus();
+  if (st.endsAt === null || path.startsWith('/focus')) return null;
+  return (
+    <Link to="/focus" className={cx('focus-pill', st.mode === 'break' && 'is-break')} aria-label={t('nav.focus')}>
+      <LuTimer aria-hidden /> {fmtClock(focusStore.remaining())}
+    </Link>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { t, lang } = useI18n();
   const { user } = useAuth();
@@ -179,6 +236,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="topbar-right">
+            <FocusPill />
             <LanguageSwitch />
             <ThemeToggle />
             <Notifications />
@@ -188,6 +246,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <main className="content" id="main">{children}</main>
       </div>
 
+      <FocusEngine />
       <nav className="bottom-nav" aria-label="Mobile">
         {NAV.slice(0, 5).map(({ to, key, icon: Icon }) => (
           <Link key={to} to={to} className={cx('bn-item', active(to) && 'active')} aria-current={active(to) ? 'page' : undefined}>

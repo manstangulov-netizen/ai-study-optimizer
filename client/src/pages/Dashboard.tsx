@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  LuCircleAlert, LuCalendarClock, LuCircleCheck, LuHourglass, LuLightbulb, LuListTodo, LuPlus, LuSparkles, LuDatabase, LuClock, LuChartBar, LuTable,
-} from 'react-icons/lu';
+  LuCircleAlert, LuCalendarClock, LuCircleCheck, LuHourglass, LuLightbulb, LuListTodo, LuPlus, LuSparkles, LuDatabase, LuClock, LuChartBar, LuTable, LuTimer } from 'react-icons/lu';
 import { useI18n } from '../i18n';
 import { api, invalidateTaskData, useQuery } from '../lib/api';
 import { useRouter } from '../lib/app';
@@ -104,6 +103,7 @@ export function Dashboard() {
               <button className="quick-btn" onClick={() => editor.open()}><LuPlus aria-hidden /><span>{t('dashboard.addTask')}</span></button>
               <button className="quick-btn" onClick={() => navigate('/planner?generate=1')}><LuCalendarClock aria-hidden /><span>{t('dashboard.generatePlan')}</span></button>
               <button className="quick-btn" onClick={() => navigate('/assistant')}><LuSparkles aria-hidden /><span>{t('dashboard.askAi')}</span></button>
+              <button className="quick-btn" onClick={() => navigate('/focus')}><LuTimer aria-hidden /><span>{t('dashboard.startFocus')}</span></button>
             </div>
           </Card>
           <Card title={t('dashboard.recsTitle')} subtitle={t('dashboard.recsHint')}

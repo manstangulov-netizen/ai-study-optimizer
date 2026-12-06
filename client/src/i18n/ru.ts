@@ -2,8 +2,27 @@ import type { Dict } from './en';
 
 const ru: Dict = {
   app: { name: 'AI STUDY OPTIMIZER', slogan: 'Учись умнее. Планируй лучше. Достигай большего.' },
-  nav: { dashboard: 'Главная', tasks: 'Мои задачи', planner: 'AI-планировщик', priorities: 'Умные приоритеты', assistant: 'AI-ассистент', settings: 'Настройки', more: 'Ещё' },
-  navShort: { dashboard: 'Главная', tasks: 'Задачи', planner: 'План', priorities: 'Приоритеты', assistant: 'AI' },
+  nav: { focus: 'Фокус-сессия', dashboard: 'Главная', tasks: 'Мои задачи', planner: 'AI-планировщик', priorities: 'Умные приоритеты', assistant: 'AI-ассистент', settings: 'Настройки', more: 'Ещё' },
+  navShort: { focus: 'Фокус', dashboard: 'Главная', tasks: 'Задачи', planner: 'План', priorities: 'Приоритеты', assistant: 'AI' },
+  steps: {
+    title: 'Шаги', generate: 'Разбить на шаги с AI', regenerate: 'Спросить AI заново', thinking: 'AI думает…',
+    empty: 'Большое задание? Пусть AI разобьёт его на маленькие шаги, или добавь свои.', add: 'Добавить', addPh: 'Добавить шаг…',
+    markDone: 'Отметить шаг выполненным', undo: 'Снять отметку', generated: 'Шаги готовы',
+    replaceTitle: 'Заменить текущие шаги?', replaceText: 'AI напишет новый список вместо текущего.', replace: 'Заменить',
+  },
+  focus: {
+    title: 'Фокус-сессия', subtitle: 'Таймер Pomodoro: сосредоточься на одной задаче, потом короткий перерыв',
+    mode: 'Режим', work: 'Фокус', break: 'Перерыв', start: 'Начать', pause: 'Пауза', resume: 'Продолжить', finish: 'Завершить и сохранить', skipBreak: 'Пропустить перерыв',
+    task: 'Над чем работаешь?', noTask: 'Без конкретной задачи', workLen: 'Фокус, мин', breakLen: 'Перерыв, мин',
+    lockedHint: 'Чтобы поменять задачу или время, сбрось таймер.', breakHint: 'Встань, попей воды, дай глазам отдохнуть',
+    todayMin: 'Минут сегодня', todaySessions: 'Сессий сегодня', weekMin: 'Минут за неделю', streak: 'Дней подряд',
+    chartTitle: 'Минуты фокуса за 7 дней', recent: 'Последние сессии', noRecent: 'Сессий пока нет. Начни первую!',
+    tip: 'Убери телефон в другую комнату и закрой лишние вкладки: половина учеников в нашем опросе сказали, что им больше всего мешают отвлечения.',
+    saved: 'Отлично! Сохранено {min} мин фокуса', tooShort: 'Меньше минуты — сохранять нечего',
+    doneTitle: 'Фокус-сессия завершена!', doneBody: 'Готово {min} минут. Время для короткого перерыва.',
+    breakOverTitle: 'Перерыв закончился', breakOverBody: 'Готов к следующей фокус-сессии?',
+    startForTask: 'Начать фокус-сессию',
+  },
   common: {
     save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', close: 'Закрыть', confirm: 'Подтвердить', create: 'Создать',
     loading: 'Загрузка…', retry: 'Повторить', search: 'Поиск', all: 'Все', yes: 'Да', no: 'Нет', back: 'Назад',
@@ -41,6 +60,7 @@ const ru: Dict = {
     language: 'Язык', theme: 'Тема', profile: 'Профиль',
   },
   dashboard: {
+    startFocus: 'Фокус-сессия', 
     total: 'Всего задач', completed: 'Выполнено', pending: 'В процессе', overdue: 'Просрочено', upcoming: 'Срок в течение 7 дней',
     todayTitle: 'Задачи на сегодня', todayEmpty: 'На сегодня нет дедлайнов и запланированных занятий.', planned: 'В плане на сегодня',
     weeklyTitle: 'Прогресс за неделю', tasksCompletedPerDay: 'Выполнено задач по дням', studyMinutesPerDay: 'Минут занятий по дням (выполненные сессии)',
@@ -203,6 +223,7 @@ const ru: Dict = {
     },
   },
   errors: {
+    STEP_REQUIRED: 'Напиши текст шага.', STEP_TOO_LONG: 'Шаг слишком длинный (максимум 200 символов).', STEPS_LIMIT: 'В задаче может быть не больше 20 шагов.',
     generic: 'Что-то пошло не так. Попробуйте ещё раз.', network: 'Нет связи с сервером. Проверьте интернет и попробуйте снова.',
     UNAUTHORIZED: 'Пожалуйста, войдите снова.', NOT_FOUND: 'Не найдено — возможно, уже удалено.', VALIDATION_ERROR: 'Проверьте отмеченные поля.',
     INVALID_CREDENTIALS: 'Неверный email или пароль.', EMAIL_TAKEN: 'Этот email уже зарегистрирован.', TOO_MANY_ATTEMPTS: 'Слишком много попыток. Повторите через 15 минут.',

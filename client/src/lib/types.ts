@@ -22,6 +22,7 @@ export interface Task {
   id: number; title: string; subject: Subject; description: string; deadline: string; durationMinutes: number;
   difficulty: Difficulty; priority: Priority; taskType: TaskType; smartOverride: Priority | null; completed: boolean;
   completedAt: string | null; isDemo: boolean; createdAt: string; updatedAt: string; plannedToday?: boolean;
+  steps?: { total: number; done: number } | null;
 }
 
 export interface PlanSession {

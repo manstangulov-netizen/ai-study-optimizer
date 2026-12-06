@@ -49,7 +49,10 @@ export function startMockAi(port = 4010) {
       const msgs = openai ? json.messages.filter((m) => m.role !== 'system') : json.messages;
       const last = msgs[msgs.length - 1];
       const types = Array.isArray(last?.content) ? last.content.map((c) => c.type).join(',') : 'text';
-      const text = `Mock answer. Model: ${json.model}. Turns: ${msgs.length}. Last blocks: ${types}. Formula: $x^2 + 1$.\n\n\`\`\`python\nprint("hi")\n\`\`\``;
+      const sys = JSON.stringify(json.system || json.messages?.find?.((m) => m.role === 'system') || '');
+      const text = /numbered list of steps|нумерованным списком шагов/.test(sys)
+        ? 'Вот шаги:\n1. Найти три источника по теме\n2. **Составить** план проекта\n- Написать текст\n3) Сделать слайды'
+        : `Mock answer. Model: ${json.model}. Turns: ${msgs.length}. Last blocks: ${types}. Formula: $x^2 + 1$.\n\n\`\`\`python\nprint("hi")\n\`\`\``;
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       const chunks = text.match(/.{1,12}/gs);
       let i = 0;

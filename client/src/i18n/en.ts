@@ -1,7 +1,26 @@
 const en = {
   app: { name: 'AI STUDY OPTIMIZER', slogan: 'Study smarter. Plan better. Achieve more.' },
-  nav: { dashboard: 'Dashboard', tasks: 'My Tasks', planner: 'AI Study Planner', priorities: 'Smart Priorities', assistant: 'AI Assistant', settings: 'Settings', more: 'More' },
-  navShort: { dashboard: 'Home', tasks: 'Tasks', planner: 'Planner', priorities: 'Priorities', assistant: 'AI' },
+  nav: { focus: 'Focus Session', dashboard: 'Dashboard', tasks: 'My Tasks', planner: 'AI Study Planner', priorities: 'Smart Priorities', assistant: 'AI Assistant', settings: 'Settings', more: 'More' },
+  navShort: { focus: 'Focus', dashboard: 'Home', tasks: 'Tasks', planner: 'Planner', priorities: 'Priorities', assistant: 'AI' },
+  steps: {
+    title: 'Steps', generate: 'Split into steps with AI', regenerate: 'Ask AI again', thinking: 'AI is thinking…',
+    empty: 'Big task? Let the AI split it into small steps, or add your own.', add: 'Add', addPh: 'Add a step…',
+    markDone: 'Mark step as done', undo: 'Mark step as not done', generated: 'Steps are ready',
+    replaceTitle: 'Replace the current steps?', replaceText: 'The AI will write a new list instead of the current one.', replace: 'Replace',
+  },
+  focus: {
+    title: 'Focus session', subtitle: 'Pomodoro timer: focus on one task, then take a short break',
+    mode: 'Mode', work: 'Focus', break: 'Break', start: 'Start', pause: 'Pause', resume: 'Resume', finish: 'Finish & save', skipBreak: 'Skip break',
+    task: 'What are you working on?', noTask: 'No specific task', workLen: 'Focus, min', breakLen: 'Break, min',
+    lockedHint: 'Reset the timer to change the task or durations.', breakHint: 'Stand up, drink water, rest your eyes',
+    todayMin: 'Minutes today', todaySessions: 'Sessions today', weekMin: 'Minutes this week', streak: 'Day streak',
+    chartTitle: 'Focus minutes, last 7 days', recent: 'Recent sessions', noRecent: 'No sessions yet. Start your first one!',
+    tip: 'Put your phone in another room and close extra tabs: half of the students in our survey said distractions are their main problem.',
+    saved: 'Great job! {min} min of focus saved', tooShort: 'Less than a minute — nothing to save',
+    doneTitle: 'Focus session complete!', doneBody: '{min} minutes done. Time for a short break.',
+    breakOverTitle: 'Break is over', breakOverBody: 'Ready for the next focus session?',
+    startForTask: 'Start a focus session',
+  },
   common: {
     save: 'Save', cancel: 'Cancel', delete: 'Delete', edit: 'Edit', close: 'Close', confirm: 'Confirm', create: 'Create',
     loading: 'Loading…', retry: 'Try again', search: 'Search', all: 'All', yes: 'Yes', no: 'No', back: 'Back',
@@ -39,6 +58,7 @@ const en = {
     language: 'Language', theme: 'Theme', profile: 'Profile',
   },
   dashboard: {
+    startFocus: 'Focus session', 
     total: 'Total tasks', completed: 'Completed', pending: 'Pending', overdue: 'Overdue', upcoming: 'Due in 7 days',
     todayTitle: "Today's tasks", todayEmpty: 'Nothing due or planned for today.', planned: 'Planned today',
     weeklyTitle: 'Weekly progress', tasksCompletedPerDay: 'Tasks completed per day', studyMinutesPerDay: 'Study minutes per day (completed sessions)',
@@ -201,6 +221,7 @@ const en = {
     },
   },
   errors: {
+    STEP_REQUIRED: 'Write the step text.', STEP_TOO_LONG: 'The step is too long (max 200 characters).', STEPS_LIMIT: 'A task can have up to 20 steps.',
     generic: 'Something went wrong. Please try again.', network: 'No connection to the server. Check your internet and try again.',
     UNAUTHORIZED: 'Please sign in again.', NOT_FOUND: 'Not found — it may have been deleted.', VALIDATION_ERROR: 'Please check the highlighted fields.',
     INVALID_CREDENTIALS: 'Wrong email or password.', EMAIL_TAKEN: 'This email is already registered.', TOO_MANY_ATTEMPTS: 'Too many attempts. Try again in 15 minutes.',

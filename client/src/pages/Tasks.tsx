@@ -7,6 +7,7 @@ import { useQuery } from '../lib/api';
 import { useRouter } from '../lib/app';
 import { fmtDate, fmtDeadline, fmtDuration, nowLocalStr, todayStr } from '../lib/format';
 import { ALL_SUBJECTS, DIFFICULTIES, PRIORITIES, TASK_TYPES, type Task } from '../lib/types';
+import { TaskSteps } from '../components/TaskSteps';
 import { Badge, Button, EmptyState, ErrorBox, Input, Modal, PageHeader, PriorityBadge, Select, Skeleton, SubjectTag, cx } from '../components/ui';
 import { TaskItem, useTaskActions } from '../components/TaskItem';
 import { useTaskEditor } from '../components/TaskForm';
@@ -165,6 +166,7 @@ function TaskDetails({ task, onClose }: { task: Task; onClose: () => void }) {
         </dl>
         <h3 className="h-sm">{t('tasks.description')}</h3>
         <p className={cx('pre-wrap', !task.description && 'muted')}>{task.description || t('tasks.noDescription')}</p>
+        <TaskSteps task={task} />
       </div>
     </Modal>
   );

@@ -54,7 +54,7 @@ export function uploadFile(file: File, onProgress: (pct: number) => void): Promi
 }
 
 // ---- tiny query cache with tag invalidation ----
-type Tag = 'tasks' | 'dashboard' | 'plan' | 'priorities' | 'conversations' | 'user';
+type Tag = 'tasks' | 'dashboard' | 'plan' | 'priorities' | 'conversations' | 'user' | 'focus';
 const listeners = new Map<Tag, Set<() => void>>();
 export function invalidate(...tags: Tag[]) {
   for (const t of tags) listeners.get(t)?.forEach((fn) => fn());

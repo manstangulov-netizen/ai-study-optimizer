@@ -137,6 +137,34 @@ const migrations: (string | (() => void))[] = [
       db.prepare('UPDATE users SET week_schedule = ? WHERE id = ?').run(JSON.stringify(week), u.id);
     }
   },
+  // v3 — focus sessions (Pomodoro timer log)
+  `
+  CREATE TABLE focus_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+    subject TEXT,
+    title TEXT,
+    minutes INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    ended_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX idx_focus_user_date ON focus_sessions(user_id, date);
+  `,
+  // v4 — checklist steps inside a task (written by hand or by the AI)
+  `
+  CREATE TABLE task_steps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX idx_steps_task ON task_steps(task_id, position);
+  `,
 ];
 
 function migrate() {

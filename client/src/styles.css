@@ -358,7 +358,7 @@ input[type='date'], input[type='time'] { min-width: 0; }
 .today-row { display: flex; flex-direction: column; gap: 4px; }
 .planned-chip { align-self: flex-start; margin-left: 50px; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; color: var(--accent); }
 .planned-chip svg { width: 13px; height: 13px; }
-.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .quick-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-2); cursor: pointer; font-size: 13px; font-weight: 550; text-align: center; transition: border-color .15s, background .15s, transform .15s; }
 .quick-btn svg { width: 22px; height: 22px; color: var(--accent); }
 .quick-btn:hover { border-color: rgba(139, 92, 246, .5); background: var(--accent-soft); transform: translateY(-1px); }
@@ -830,6 +830,7 @@ input[type='date'], input[type='time'] { min-width: 0; }
   h1 { font-size: 22px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stats .stat:first-child { grid-column: span 2; }
+  .focus-stats .stat:first-child { grid-column: auto; }
   .stat { padding: 12px; gap: 10px; }
   .stat-ic { width: 36px; height: 36px; }
   .stat-value { font-size: 22px; }
@@ -845,7 +846,7 @@ input[type='date'], input[type='time'] { min-width: 0; }
   .weekly-grid { grid-template-columns: minmax(0, 1fr); }
   .ring-box { grid-column: auto; }
   .weekly-grid .span-2 { grid-column: auto; }
-  .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .examples { grid-template-columns: 1fr; }
   .hide-sm { display: none !important; }
   .hero-empty { flex-direction: column-reverse; align-items: flex-start; }
@@ -870,6 +871,59 @@ input[type='date'], input[type='time'] { min-width: 0; }
   .mode-subject { margin-left: 0; }
   .onboard { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* ---------- Task steps ---------- */
+.steps { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.steps-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.steps-head .h-sm { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+.steps-head .h-sm svg { width: 15px; height: 15px; }
+.steps-bar { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+.steps-bar div { height: 100%; background: var(--success); transition: width .2s; }
+.steps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.steps-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); min-height: 46px; }
+.steps-list li:last-child { border-bottom: 0; }
+.steps-list li.done .step-text { text-decoration: line-through; color: var(--text-3); }
+.step-text { flex: 1; min-width: 0; word-break: break-word; }
+.step-actions { display: flex; gap: 2px; opacity: .6; transition: opacity .15s; }
+.steps-list li:hover .step-actions, .step-actions:focus-within { opacity: 1; }
+.step-actions .icon-btn { width: 32px; height: 32px; }
+.step-edit { flex: 1; display: flex; gap: 4px; align-items: center; }
+.step-edit .input { height: 36px; }
+.step-add { display: flex; gap: 8px; }
+.step-add .input { flex: 1; }
+@media (hover: none) { .step-actions { opacity: 1; } }
+
+/* ---------- Focus session ---------- */
+.focus-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+.focus-card { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.focus-mode { display: flex; justify-content: center; }
+.focus-mode .segmented button { display: inline-flex; align-items: center; gap: 6px; }
+.focus-mode .segmented svg { width: 15px; height: 15px; }
+.focus-ring { position: relative; width: min(280px, 72vw); aspect-ratio: 1; margin: 4px auto; }
+.focus-ring svg { width: 100%; height: 100%; }
+.ring-track { fill: none; stroke: var(--track); stroke-width: 12; }
+.ring-fill { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .3s linear, stroke .3s; }
+.is-break .ring-fill { stroke: var(--success); }
+.focus-time { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 44px; gap: 6px; }
+.focus-time b { font-size: clamp(44px, 9vw, 60px); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+.focus-time span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.focus-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.focus-settings { width: 100%; display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--border); padding-top: 18px; }
+.focus-durations { display: flex; gap: 18px; flex-wrap: wrap; }
+.focus-durations > div { display: flex; flex-direction: column; gap: 6px; }
+.focus-label { font-size: 13px; font-weight: 550; color: var(--text-2); }
+.focus-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.focus-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.focus-recent li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.focus-recent li:last-child { border-bottom: 0; }
+.fr-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; text-decoration: none !important; border: 1px solid rgba(139, 92, 246, .35); }
+.focus-pill svg { width: 15px; height: 15px; }
+.focus-pill.is-break { background: var(--success-soft); color: var(--success); border-color: transparent; }
+@media (max-width: 1100px) { .focus-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .focus-recent li { grid-template-columns: auto minmax(0, 1fr) auto; } .focus-recent li > .muted:last-child { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }

@@ -12,6 +12,7 @@ import { PlannerPage } from './pages/Planner';
 import { PrioritiesPage } from './pages/Priorities';
 import { AssistantPage } from './pages/Assistant';
 import { SettingsPage } from './pages/Settings';
+import { FocusPage } from './pages/Focus';
 
 function Routes() {
   const { user, ready } = useAuth();
@@ -33,6 +34,7 @@ function Routes() {
   else if (path.startsWith('/planner')) page = <PlannerPage />;
   else if (path.startsWith('/priorities')) page = <PrioritiesPage />;
   else if (path.startsWith('/assistant')) page = <AssistantPage />;
+  else if (path.startsWith('/focus')) page = <FocusPage />;
   else if (path.startsWith('/settings')) page = <SettingsPage />;
   else page = <Dashboard />;
 

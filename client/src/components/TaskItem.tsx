@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { LuCheck, LuClock, LuCalendar, LuPencil, LuTrash2, LuRotateCcw } from 'react-icons/lu';
+import { LuCheck, LuClock, LuCalendar, LuPencil, LuTrash2, LuRotateCcw, LuTimer, LuListChecks } from 'react-icons/lu';
 import { useI18n } from '../i18n';
 import { api, invalidateTaskData } from '../lib/api';
 import { fmtDeadline, fmtDuration, nowLocalStr } from '../lib/format';
 import type { Task } from '../lib/types';
 import { Badge, IconButton, PriorityBadge, SubjectTag, cx, errorText, useUi } from './ui';
 import { useTaskEditor } from './TaskForm';
+import { useRouter } from '../lib/app';
 
 export function useTaskActions() {
   const { t } = useI18n();
@@ -44,6 +45,7 @@ export function TaskItem({ task, onOpen, compact }: { task: Task; onOpen?: (t: T
   const { t, lang } = useI18n();
   const { toggle, remove } = useTaskActions();
   const editor = useTaskEditor();
+  const { navigate } = useRouter();
   const overdue = !task.completed && task.deadline <= nowLocalStr();
   return (
     <div className={cx('task-item', task.completed && 'done', overdue && 'overdue', compact && 'compact')}
@@ -59,6 +61,7 @@ export function TaskItem({ task, onOpen, compact }: { task: Task; onOpen?: (t: T
           <SubjectTag subject={task.subject} compact />
           <span className={cx('meta', overdue && 'text-danger')}><LuCalendar aria-hidden /> {fmtDeadline(task.deadline, lang, t)}</span>
           <span className="meta"><LuClock aria-hidden /> {fmtDuration(task.durationMinutes, t)}</span>
+          {task.steps && task.steps.total > 0 && <span className={cx('meta', task.steps.done === task.steps.total && 'text-success')} title={t('steps.title')}><LuListChecks aria-hidden /> {task.steps.done}/{task.steps.total}</span>}
           {!compact && <span className="meta">{t(`taskType.${task.taskType}`)}</span>}
           {!compact && <span className="meta">{t(`difficulty.${task.difficulty}`)}</span>}
         </div>
@@ -67,6 +70,7 @@ export function TaskItem({ task, onOpen, compact }: { task: Task; onOpen?: (t: T
         {overdue ? <Badge tone="danger">{t('tasks.overdueBadge')}</Badge> : task.completed ? <Badge tone="success">{t('tasks.statusDone')}</Badge> : <PriorityBadge p={task.priority} />}
         {!compact && (
           <div className="task-actions" onClick={(e) => e.stopPropagation()}>
+            {!task.completed && <IconButton label={t('focus.startForTask')} onClick={() => navigate(`/focus?task=${task.id}`)}><LuTimer /></IconButton>}
             <IconButton label={t('common.edit')} onClick={() => editor.open(task)}><LuPencil /></IconButton>
             {task.completed && <IconButton label={t('tasks.reopen')} onClick={() => toggle(task)}><LuRotateCcw /></IconButton>}
             <IconButton label={t('common.delete')} onClick={() => remove(task)} className="danger-hover"><LuTrash2 /></IconButton>
